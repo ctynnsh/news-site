@@ -6,26 +6,46 @@
   <title>盐News</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="rail">
-    <header class="masthead">
-      <p class="brand">盐 News</p>
-      <div class="date" id="issue-date">加载中…</div>
-      <p class="tagline" id="greeting"></p>
-    </header>
+  <!-- 首屏：整块画布上的线条是用"今天的新闻"当参数算出来的 -->
+  <header class="hero">
+    <canvas id="field" aria-hidden="true"></canvas>
 
+    <div class="hud hud-tl">
+      <span class="brand">盐 <em>News</em></span>
+      <span class="hud-sub">每日十条 · 参数化简报</span>
+    </div>
+    <div class="hud hud-tr" id="hud-params" aria-hidden="true"></div>
+
+    <div class="hero-copy">
+      <p class="kicker" id="kicker">ISSUE —</p>
+      <h1 class="date" id="issue-date">加载中…</h1>
+      <p class="tagline" id="greeting"></p>
+    </div>
+
+    <a class="scroll-cue" href="#list" aria-label="跳到新闻列表">
+      <span>向下阅读</span><i></i>
+    </a>
+  </header>
+
+  <div class="rail">
     <a class="back-link" id="back-to-latest" href="index.html" hidden>← 返回最新一期</a>
+
+    <div class="ratio" id="ratio" aria-hidden="true"></div>
 
     <main class="list" id="list"></main>
 
     <footer class="site-footer">
       <a href="archive.html">查看往期归档 →</a>
+      <a class="maker" href="https://www.cleararc.llc" target="_blank" rel="noopener">ClearArc 出品</a>
     </footer>
   </div>
 
+  <script src="parametric.js"></script>
   <script src="app.js"></script>
+  <script src="cursor.js"></script>
 </body>
 </html>

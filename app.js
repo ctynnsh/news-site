@@ -34,25 +34,51 @@ function regionLabel(source) {
   return source.includes("中新网") ? "中国" : "国际";
 }
 
-function renderItem(article) {
+const pad2 = (n) => String(n).padStart(2, "0");
+
+// 一条新闻 = 编号 + 一枚由标题生成的小图形 + 标签 + 标题
+function renderItem(article, index) {
   const details = document.createElement("details");
   details.className = "item";
+  details.style.setProperty("--i", index);
 
   const summary = document.createElement("summary");
+
+  const num = document.createElement("span");
+  num.className = "num";
+  num.textContent = pad2(index + 1);
+
+  const glyph = Param.glyphSVG(article.title, 48, 4);
+  const glyphWrap = document.createElement("span");
+  glyphWrap.className = "glyph-wrap";
+  glyphWrap.append(glyph.svg);
+
+  const body = document.createElement("span");
+  body.className = "item-body";
 
   const label = regionLabel(article.source);
   const tag = document.createElement("span");
   tag.className = "tag" + (label === "中国" ? " china" : "");
   tag.textContent = label;
 
+  const formula = document.createElement("span");
+  formula.className = "formula";
+  formula.textContent = `k=${glyph.k} · m=${glyph.m}`;
+
+  const metaTop = document.createElement("span");
+  metaTop.className = "item-meta";
+  metaTop.append(tag, formula);
+
   const headline = document.createElement("span");
   headline.className = "headline";
   headline.textContent = article.title;
 
+  body.append(metaTop, headline);
+
   const chev = document.createElement("span");
   chev.className = "chev";
 
-  summary.append(tag, headline, chev);
+  summary.append(num, glyphWrap, body, chev);
 
   const detail = document.createElement("div");
   detail.className = "detail";
@@ -80,25 +106,76 @@ function renderItem(article) {
   return details;
 }
 
+// 列表上方的一根"比例尺"：每一格是一条新闻，金色是中国、浅色是国际
+function renderRatio(articles) {
+  const el = document.getElementById("ratio");
+  const cn = articles.filter((a) => regionLabel(a.source) === "中国").length;
+  const bar = document.createElement("div");
+  bar.className = "ratio-bar";
+  articles.forEach((a, i) => {
+    const s = document.createElement("span");
+    s.className = regionLabel(a.source) === "中国" ? "china" : "";
+    s.style.setProperty("--i", i);
+    bar.append(s);
+  });
+  const legend = document.createElement("p");
+  legend.className = "ratio-legend";
+  legend.innerHTML = `<span>今日 ${articles.length} 条</span><span><b class="dot china"></b>中国 ${cn}</span><span><b class="dot"></b>国际 ${articles.length - cn}</span>`;
+  el.append(bar, legend);
+}
+
+// 列表出现时依次浮现
+function revealOnScroll(selector) {
+  const items = document.querySelectorAll(selector);
+  if (Param.reduceMotion || !("IntersectionObserver" in window)) {
+    items.forEach((el) => el.classList.add("in"));
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+    });
+  }, { rootMargin: "0px 0px -8% 0px" });
+  items.forEach((el) => io.observe(el));
+}
+
+function startField(params) {
+  const canvas = document.getElementById("field");
+  if (!canvas) return;
+  const hud = document.getElementById("hud-params");
+  Param.initField(canvas, (t) => {
+    if (hud) hud.querySelector(".t").textContent = t.toFixed(1);
+  });
+  Param.setParams(params);
+  if (hud) {
+    hud.innerHTML =
+      `<span>SEED <b>${params.seed.toString(16).slice(0, 6).toUpperCase()}</b></span>` +
+      `<span>N <b>${params.count}</b></span>` +
+      `<span>中/国际 <b>${params.cn}:${params.count - params.cn}</b></span>` +
+      `<span>t <b class="t">0.0</b> s</span>`;
+  }
+}
+
 async function loadIndexPage() {
   const list = document.getElementById("list");
   const dateEl = document.getElementById("issue-date");
   const greetingEl = document.getElementById("greeting");
+  const kickerEl = document.getElementById("kicker");
   const backLink = document.getElementById("back-to-latest");
 
   const params = new URLSearchParams(location.search);
   const dateParam = params.get("date");
 
   try {
-    // 没指定日期就看"最新是哪天"：先读存档清单，取清单里排第一的日期
-    let issueDate = dateParam;
-    if (!issueDate) {
-      const indexRes = await fetch("archive/index.json");
-      if (!indexRes.ok) throw new Error(`读取 archive/index.json 失败：${indexRes.status}`);
-      const indexData = await indexRes.json();
-      if (indexData.dates.length === 0) throw new Error("存档是空的，还没有任何一天的新闻");
-      issueDate = indexData.dates[0].date;
-    }
+    const indexRes = await fetch("archive/index.json");
+    if (!indexRes.ok) throw new Error(`读取 archive/index.json 失败：${indexRes.status}`);
+    const indexData = await indexRes.json();
+    if (indexData.dates.length === 0) throw new Error("存档是空的，还没有任何一天的新闻");
+
+    // 没指定日期就看"最新是哪天"：取清单里排第一的日期
+    const issueDate = dateParam || indexData.dates[0].date;
+    const pos = indexData.dates.findIndex((d) => d.date === issueDate);
+    const issueNo = pos >= 0 ? indexData.dates.length - pos : null;
 
     const res = await fetch(`archive/${issueDate}.json`);
     if (!res.ok) throw new Error(`读取 archive/${issueDate}.json 失败：${res.status}`);
@@ -106,16 +183,24 @@ async function loadIndexPage() {
 
     dateEl.textContent = formatDateCN(issueDate);
     greetingEl.textContent = pickGreeting(issueDate);
+    kickerEl.textContent = issueNo ? `ISSUE No.${String(issueNo).padStart(3, "0")}` : "ISSUE";
 
-    if (dateParam) {
-      backLink.hidden = false;
-    }
+    if (dateParam) backLink.hidden = false;
 
-    data.articles.forEach((article) => {
-      list.appendChild(renderItem(article));
+    const cn = data.articles.filter((a) => regionLabel(a.source) === "中国").length;
+    startField({
+      seed: Param.hash(issueDate),
+      count: data.articles.length,
+      china: data.articles.length ? cn / data.articles.length : 0.5,
+      cn,
     });
+
+    renderRatio(data.articles);
+    data.articles.forEach((article, i) => list.appendChild(renderItem(article, i)));
+    revealOnScroll(".item");
   } catch (err) {
     console.error(err);
+    startField({ seed: 7, count: 10, china: 0.5, cn: 0 });
     dateEl.textContent = "读取失败";
     list.innerHTML = "";
     const p = document.createElement("p");
@@ -134,6 +219,8 @@ async function loadArchivePage() {
     const res = await fetch("archive/index.json");
     if (!res.ok) throw new Error(`读取 archive/index.json 失败：${res.status}`);
     const data = await res.json();
+
+    startField({ seed: Param.hash(data.dates[0]?.date || "archive"), count: 10, china: 0.5, cn: 0 });
 
     if (data.dates.length === 0) {
       container.innerHTML = '<p class="error-note">还没有存档，明天再来看看。</p>';
@@ -155,32 +242,33 @@ async function loadArchivePage() {
 
       const monthLabel = document.createElement("p");
       monthLabel.className = "archive-month";
-      monthLabel.textContent = `${y} 年 ${Number(m)} 月`;
+      monthLabel.innerHTML = `<span>${y}</span><b>${Number(m)} 月</b><i>${entries.length} 期</i>`;
 
-      const rows = document.createElement("div");
-      rows.className = "archive-rows";
+      const grid = document.createElement("div");
+      grid.className = "archive-grid";
 
       entries.forEach(({ date, count }) => {
         const a = document.createElement("a");
-        a.className = "archive-row";
+        a.className = "archive-cell";
         a.href = `index.html?date=${date}`;
 
-        const day = Number(date.slice(8, 10));
-        const dateSpan = document.createElement("span");
-        dateSpan.className = "archive-date";
-        dateSpan.textContent = `${day} 日`;
+        const g = Param.glyphSVG(date, 48, 3);
+        const day = document.createElement("span");
+        day.className = "archive-date";
+        day.textContent = pad2(Number(date.slice(8, 10)));
 
         const countSpan = document.createElement("span");
         countSpan.className = "archive-count";
         countSpan.textContent = `${count} 条`;
 
-        a.append(dateSpan, countSpan);
-        rows.appendChild(a);
+        a.append(g.svg, day, countSpan);
+        grid.appendChild(a);
       });
 
-      group.append(monthLabel, rows);
+      group.append(monthLabel, grid);
       container.appendChild(group);
     });
+    revealOnScroll(".archive-cell");
   } catch (err) {
     console.error(err);
     container.innerHTML = '<p class="error-note">存档清单读取失败，先确认 archive/index.json 在不在。</p>';

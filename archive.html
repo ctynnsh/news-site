@@ -6,16 +6,30 @@
   <title>往期归档 · 盐News</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="archive-page">
+  <header class="hero hero-mini">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div class="hud hud-tl">
+      <a class="brand" href="index.html">盐 <em>News</em></a>
+      <span class="hud-sub">往期归档</span>
+    </div>
+    <div class="hero-copy">
+      <p class="kicker">ARCHIVE</p>
+      <h1 class="date">往期归档</h1>
+      <p class="tagline">每一期都有一枚自己的图形，由那天的日期生成。</p>
+    </div>
+  </header>
+
   <div class="rail">
     <a class="back-link" href="index.html">← 返回最新一期</a>
-    <h1 class="archive-title">往期归档</h1>
     <div id="archive-groups"></div>
   </div>
 
+  <script src="parametric.js"></script>
   <script src="app.js"></script>
+  <script src="cursor.js"></script>
 </body>
 </html>
