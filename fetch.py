@@ -5,11 +5,15 @@ import re
 import socket
 import time
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 import feedparser
 import requests
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
+
+# 所有日期都按北京时间算（GitHub 的服务器用的是世界标准时间，比北京慢 8 小时）
+BEIJING = ZoneInfo("Asia/Shanghai")
 from anthropic import Anthropic
 
 # feedparser 内部没有单独的超时设置，靠这一行给所有网络请求定一个上限（秒），
@@ -87,7 +91,7 @@ def dedupe_similar_titles(candidates):
 def load_recent_archive_titles(days=3):
     """读取最近几天的存档，收集已经发布过的标题，用来避免连着好几天报道同一件事。"""
     titles = []
-    today = datetime.now().date()
+    today = datetime.now(BEIJING).date()
     for i in range(1, days + 1):
         date_str = (today - timedelta(days=i)).strftime("%Y-%m-%d")
         path = f"archive/{date_str}.json"
@@ -382,7 +386,7 @@ for art in selected_articles:
 # 整理成 JSON，按日期存一份存档，比如 archive/2026-08-17.json
 # （网页首页会自动读 archive/index.json 找出最新一天，不用再单独存一份 news.json）
 output = {
-    "generated_at": datetime.now().isoformat(),
+    "generated_at": datetime.now(BEIJING).isoformat(),
     "articles": [
         {
             "source": art["source"],
@@ -396,7 +400,7 @@ output = {
 }
 
 os.makedirs("archive", exist_ok=True)
-today = datetime.now().strftime("%Y-%m-%d")
+today = datetime.now(BEIJING).strftime("%Y-%m-%d")
 archive_path = f"archive/{today}.json"
 with open(archive_path, "w", encoding="utf-8") as f:
     json.dump(output, f, ensure_ascii=False, indent=2)
