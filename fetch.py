@@ -421,3 +421,7 @@ with open("archive/index.json", "w", encoding="utf-8") as f:
     json.dump({"dates": index_entries}, f, ensure_ascii=False, indent=2)
 
 print(f"已保存到 {archive_path}，并更新了 archive/index.json")
+
+# 顺手更新网站地图，让搜索引擎知道多了一天的新闻
+from sitemap import write_sitemap
+write_sitemap()
