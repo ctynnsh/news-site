@@ -9,7 +9,11 @@
   <meta property="og:description" content="按日期查看每天精选的十条财经与市场要闻。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500&family=Noto+Serif+SC:wght@300;500;600&display=swap" rel="stylesheet">
+  <script>
+    // 在页面画出来之前先套上访客上次选的主题，避免闪一下
+    try { if (localStorage.getItem("yan-theme") === "silk") document.documentElement.dataset.theme = "silk"; } catch (e) {}
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="archive-page">
@@ -34,5 +38,6 @@
   <script src="parametric.js"></script>
   <script src="app.js"></script>
   <script src="cursor.js"></script>
+  <script src="theme.js"></script>
 </body>
 </html>

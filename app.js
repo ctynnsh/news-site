@@ -77,6 +77,7 @@ function renderItem(article, index) {
   body.className = "item-body";
 
   const label = regionLabel(article.source);
+  details.classList.add(label === "中国" ? "is-china" : "is-intl");
   const tag = document.createElement("span");
   tag.className = "tag" + (label === "中国" ? " china" : "");
   tag.textContent = label;
